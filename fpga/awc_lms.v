@@ -16,9 +16,11 @@ module awc_lms #(
     input  wire               enable,    // 0: output silent, weights cleared
     input  wire signed [13:0] ref_in,
     input  wire signed [13:0] err_in,
-    input  wire        [5:0]  s_delay,   // loop latency in samples
+    input  wire        [5:0]  s_delay,   // loop latency in samples, plus 3 for this module
     input  wire        [3:0]  mu_shift,  // larger = slower adaptation
-    output reg  signed [13:0] anti_out
+    output reg  signed [13:0] anti_out,
+    output wire signed [17:0] w0_out,    // current weights, for monitoring
+    output wire signed [17:0] w1_out
 );
     // Weights: 4 integer bits (with sign) and 28 fractional bits.
     localparam W = 32;
@@ -33,17 +35,21 @@ module awc_lms #(
             hist[i] <= hist[i-1];
     end
 
-    // Anti-wave: two multiplications, sum, rounding, limit.
+    // Anti-wave in three clock steps: multiply, add with rounding, limit.
     reg signed [W-1:0] w0, w1;
-    wire signed [17:0] c0 = w0[W-1 -: 18];   // 14 fractional bits
-    wire signed [17:0] c1 = w1[W-1 -: 18];
+    reg signed [17:0] c0, c1;               // weights rounded to 14 fractional bits
+    assign w0_out = c0;
+    assign w1_out = c1;
     reg signed [31:0] p0, p1;
-    wire signed [32:0] sum = p0 + p1 + 33'sd8192;
+    reg signed [32:0] sum;
     wire signed [18:0] y = sum >>> 14;
 
     always @(posedge clk) begin
+        c0 <= w0[W-1 -: 18];
+        c1 <= w1[W-1 -: 18];
         p0 <= hist[0] * c0;
         p1 <= hist[TAP] * c1;
+        sum <= p0 + p1 + 33'sd8192;
         if (!rstn || !enable)  anti_out <= 0;
         else if (y >  LIMIT)   anti_out <= LIMIT;
         else if (y < -LIMIT)   anti_out <= -LIMIT;
@@ -59,17 +65,20 @@ module awc_lms #(
 
     wire [6:0] d0 = s_delay;
     wire [6:0] d1 = s_delay + TAP;
-    reg signed [27:0] g0, g1;
+    reg signed [27:0] g0, g1, s0, s1;
 
+    // Three steps: gradient, scaled gradient, new weight.
     always @(posedge clk) begin
         g0 <= err_in * hist[d0];
         g1 <= err_in * hist[d1];
+        s0 <= g0 >>> mu_shift;
+        s1 <= g1 >>> mu_shift;
         if (!rstn || !enable) begin
             w0 <= 0;
             w1 <= 0;
         end else begin
-            w0 <= sat(w0 - (g0 >>> mu_shift));
-            w1 <= sat(w1 - (g1 >>> mu_shift));
+            w0 <= sat(w0 - s0);
+            w1 <= sat(w1 - s1);
         end
     end
 endmodule

@@ -1,5 +1,5 @@
 // Test bench: simulated wires, ADC noise and a tone that keeps changing.
-// Options: +sdelay=N (default 33), +mu=N (default 2), +csv=FILE
+// Options: +sdelay=N (default 34), +mu=N (default 2), +csv=FILE
 `timescale 1ns/1ps
 module tb_awc_lms;
     localparam PATH = 31;         // OUT2 -> IN2 latency, 250 ns measured on the board
@@ -10,7 +10,7 @@ module tb_awc_lms;
 
     reg clk = 0, rstn = 0, enable = 1;
     reg signed [13:0] ref_in = 0, err_in = 0;
-    reg [5:0] s_delay = PATH + 2; // plus two pipeline stages
+    reg [5:0] s_delay = PATH + 3; // plus three pipeline stages
     reg [3:0] mu_shift = 2;
     wire signed [13:0] anti_out;
     always #4 clk = ~clk;         // 125 MHz

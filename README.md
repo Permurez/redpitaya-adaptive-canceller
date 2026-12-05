@@ -32,6 +32,9 @@ OUT2 -- 1k --+                   OUT2 ---- 1k ---N ----> IN2  (residual)
 | `fpga/awc_lms.v` | Real-time canceller: two weights, delayed filtered-x LMS |
 | `fpga/tb_awc_lms.v` | Test bench: the tone changes amplitude, phase and frequency |
 | `fpga/plot_sim.py` | Plots the test bench CSV |
+| `fpga/rp/awc_sys.v` | Red Pitaya wrapper in place of the PID block, registers at 0x40300000 |
+| `fpga/rp/tb_awc_sys.v` | Register and mode test for the wrapper |
+| `fpga/rp/make_project.sh` | Creates `prj/awc` in a RedPitaya-FPGA checkout (branch `Release-2026.1`) |
 | `fpga/check_timing.tcl` | Vivado build for the Zynq 7010 at 125 MHz, resource and timing reports |
 | `results/` | Raw results (`.json`, `.csv`) and plots |
 
