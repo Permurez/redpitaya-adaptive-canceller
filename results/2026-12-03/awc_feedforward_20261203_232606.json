@@ -1,0 +1,41 @@
+{
+  "simulated": false,
+  "params": {
+    "host": "192.168.1.11",
+    "port": 5000,
+    "trials": 5,
+    "avg": 8,
+    "settle": 0.1,
+    "sim": false,
+    "tag": "OUT1 -> IN1 tap; OUT1+OUT2 -> resistor adder -> IN2",
+    "out_dir": "."
+  },
+  "floor_codes_rms": 0.5569594600026196,
+  "trials": [
+    {
+      "before_codes_rms": 305.2292055602123,
+      "after_codes_rms": 1.0275108826928958,
+      "cancellation_db": -49.45679311988358
+    },
+    {
+      "before_codes_rms": 171.36450147736633,
+      "after_codes_rms": 0.8265901929103938,
+      "cancellation_db": -46.33261227180509
+    },
+    {
+      "before_codes_rms": 401.80100503482976,
+      "after_codes_rms": 1.2211101714963744,
+      "cancellation_db": -50.34512339839925
+    },
+    {
+      "before_codes_rms": 258.26124201926643,
+      "after_codes_rms": 0.8992360755578727,
+      "cancellation_db": -49.163710273665785
+    },
+    {
+      "before_codes_rms": 319.23539721855053,
+      "after_codes_rms": 0.9699138390378982,
+      "cancellation_db": -50.34755768870347
+    }
+  ]
+}

@@ -1,0 +1,73 @@
+{
+  "simulated": false,
+  "tag": "OUT1+OUT2 -> resistor adder -> IN1, resistors replaced",
+  "host": "192.168.1.11",
+  "freq_hz": 2998352.05078125,
+  "bin": 393,
+  "params": {
+    "host": "192.168.1.11",
+    "port": 5000,
+    "freq": 3000000.0,
+    "amp": 0.3,
+    "avg": 4,
+    "settle": 0.1,
+    "iters": 6,
+    "check": false,
+    "sim": false,
+    "tag": "OUT1+OUT2 -> resistor adder -> IN1, resistors replaced",
+    "hold": 0,
+    "hold_step": 10,
+    "track": 1,
+    "out_dir": "."
+  },
+  "results": {
+    "disturbance_codes": 1275.2387286419134,
+    "floor_db": -81.74494761943723,
+    "naive_db": -16.21083317832724,
+    "four_point_db": -61.50949088594166,
+    "adaptive_db": -70.69071951065692,
+    "w_abs": 0.9998660435665389,
+    "w_phase_deg": 171.13857560058025,
+    "control_out2_zero_db": 0.0004499181592500213,
+    "track_frozen_db": -5.7202485459915,
+    "track_readapted_db": -64.90342200829961
+  },
+  "history": [
+    [
+      "naive",
+      -16.21083317832724
+    ],
+    [
+      "4-point",
+      -61.50949088594166
+    ],
+    [
+      "refine 1",
+      -71.36426408530015
+    ],
+    [
+      "refine 2",
+      -71.20240070546537
+    ],
+    [
+      "refine 3",
+      -71.20762706078737
+    ],
+    [
+      "refine 4",
+      -71.99667876334446
+    ],
+    [
+      "refine 5",
+      -71.23738988005555
+    ],
+    [
+      "refine 6",
+      -75.28039346272853
+    ],
+    [
+      "final",
+      -70.69071951065692
+    ]
+  ]
+}

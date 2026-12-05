@@ -1,0 +1,12 @@
+# Only the files listed below go to GitHub. Everything else stays private.
+/*
+!/.gitignore
+!/README.md
+!/results.md
+!/awc_wired_proto.py
+!/awc_listen_proto.py
+!/awc_feedforward_proto.py
+!/fpga/
+!/results/
+__pycache__/
+*.vvp
