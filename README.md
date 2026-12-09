@@ -7,9 +7,10 @@ Real-time cancellation of an interfering signal with an adaptive filter, on a Re
 | Prototype 1: known tone | PC over SCPI, measured on the board | −71 to −77 dB at 1–5 MHz |
 | Prototype 2: unknown tone | PC over SCPI, measured on the board | −61 to −70 dB on the first computed anti-wave |
 | Prototype 3: random noise 1–5 MHz | PC over SCPI, measured on the board | −46 to −50 dB |
-| LMS canceller in Verilog | Simulation and a Vivado build only | −40 to −46 dB, retunes in under 0.2 ms |
+| LMS canceller in Verilog | Simulation | −40 to −46 dB, retunes in under 0.2 ms |
+| LMS canceller in the FPGA | Red Pitaya, real time | −43 to −48 dB at 1–4 MHz |
 
-Details and plots: [results.md](results.md). The FPGA version has not run on the board yet.
+Details and plots: [results.md](results.md). Above 4 MHz the FPGA version still oscillates at about 25 MHz, see results.
 
 ## Hardware
 
@@ -35,6 +36,8 @@ OUT2 -- 1k --+                   OUT2 ---- 1k ---N ----> IN2  (residual)
 | `fpga/rp/awc_sys.v` | Red Pitaya wrapper in place of the PID block, registers at 0x40300000 |
 | `fpga/rp/tb_awc_sys.v` | Register and mode test for the wrapper |
 | `fpga/rp/make_project.sh` | Creates `prj/awc` in a RedPitaya-FPGA checkout (branch `Release-2026.1`) |
+| `awc_fpga_test.py` | Loads a bitstream and tests the FPGA block on the board: generator, loop latency, cancellation |
+| `fpga/plot_board.py` | Plots the on-board latency and cancellation results |
 | `fpga/check_timing.tcl` | Vivado build for the Zynq 7010 at 125 MHz, resource and timing reports |
 | `results/` | Raw results (`.json`, `.csv`) and plots |
 
@@ -57,4 +60,13 @@ cd fpga
 iverilog -g2012 -o awc_lms.vvp awc_lms.v tb_awc_lms.v && vvp awc_lms.vvp +csv=awc_lms.csv
 python3 plot_sim.py awc_lms.csv
 vivado -mode batch -source check_timing.tcl
+```
+
+On the board (SSH key login as root, SCPI server running; never restart it while our bitstream is loaded, it reloads v0.94):
+
+```bash
+python3 awc_fpga_test.py load --bit awc.bit.bin     # program the FPGA, check the ID register
+python3 awc_fpga_test.py delay --freqs 1,1.5,2,2.5,3,3.5,4,4.5,5
+python3 awc_fpga_test.py cancel --s-delay 19 --freqs 1,2,3,4
+python3 awc_fpga_test.py restore                     # back to the factory v0.94
 ```
