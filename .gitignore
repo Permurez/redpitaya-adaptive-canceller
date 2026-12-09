@@ -6,6 +6,7 @@
 !/awc_wired_proto.py
 !/awc_listen_proto.py
 !/awc_feedforward_proto.py
+!/awc_fpga_test.py
 !/fpga/
 !/results/
 __pycache__/
