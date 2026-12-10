@@ -1,0 +1,26 @@
+name: Verilog tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  icarus:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Icarus Verilog
+        run: sudo apt-get update && sudo apt-get install -y iverilog
+
+      - name: awc_lms (tone-tracking canceller, simulation)
+        run: |
+          iverilog -g2005 -o tb_lms.vvp fpga/awc_lms.v fpga/tb_awc_lms.v
+          vvp tb_lms.vvp | tee tb_lms.out
+          grep -q "RESULT: PASS" tb_lms.out
+
+      - name: awc_sys (register bus, modes, reference filter)
+        run: |
+          iverilog -g2005 -o tb_sys.vvp fpga/rp/awc_sys.v fpga/awc_lms.v fpga/rp/tb_awc_sys.v
+          vvp tb_sys.vvp | tee tb_sys.out
+          grep -q "RESULT: PASS" tb_sys.out

@@ -9,5 +9,6 @@
 !/awc_fpga_test.py
 !/fpga/
 !/results/
+!/.github/
 __pycache__/
 *.vvp
