@@ -8,6 +8,7 @@
 !/awc_feedforward_proto.py
 !/awc_fpga_test.py
 !/awc_ctl.py
+!/awc_demo.py
 !/fpga/
 !/results/
 !/.github/

@@ -113,6 +113,12 @@ No instability anywhere in 1–5 MHz, including 4.5 and 5 MHz where the board us
 
 ![Reference filter results](results/2026-12-10/fpga_filter_1-5MHz.png)
 
+## Before/after video (2026-12-10)
+
+A short video at 3 MHz, straight from SCPI captures (IN1 reference on top, IN2 residual below), switching the canceller on partway through. Red Pitaya's browser oscilloscope would overwrite our FPGA bitstream if opened, so this reads the same way the other scripts here do (`awc_demo.py`). Captures are slower than video frame rates (about 1 per second, the ASCII SCPI transfer is the limit), so the video is a time-lapse rather than a smooth scope trace, but the effect is clear: IN2 drops from full amplitude to near the noise floor within one second of switching on.
+
+[demo_3mhz.mp4](results/2026-12-10/demo_3mhz.mp4)
+
 ## Limits
 
 - The disturbance and the anti-wave come from the same board and clock. An independent source will be harder.

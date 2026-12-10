@@ -38,6 +38,7 @@ OUT2 -- 1k --+                   OUT2 ---- 1k ---N ----> IN2  (residual)
 | `fpga/rp/make_project.sh` | Creates `prj/awc` in a RedPitaya-FPGA checkout (branch `Release-2026.1`) |
 | `awc_fpga_test.py` | Loads a bitstream and tests the FPGA block on the board: generator, loop latency, cancellation |
 | `awc_ctl.py` | Quick register control on the board (mode, s_delay, mu_shift, filt_en) without a full measurement |
+| `awc_demo.py` | Records a before/after video straight from SCPI captures, switching the block on partway through |
 | `fpga/plot_board.py` | Plots the on-board latency and cancellation results |
 | `fpga/check_timing.tcl` | Vivado build for the Zynq 7010 at 125 MHz, resource and timing reports |
 | `.github/workflows/verilog-tests.yml` | Runs the two test benches on GitHub Actions |
@@ -80,4 +81,10 @@ python3 awc_ctl.py status            # mode, s_delay, mu_shift, filt_en, weights
 python3 awc_ctl.py on                # mode 2, cancellation running
 python3 awc_ctl.py off               # mode 0, OUT2 silent
 python3 awc_ctl.py set mu_shift 3
+```
+
+A before/after video, straight from SCPI captures (Red Pitaya's own browser oscilloscope would overwrite our bitstream if opened, see `awc_demo.py` for why):
+
+```bash
+python3 awc_demo.py --freq 3e6 --off-s 5 --on-s 10 --out demo.mp4
 ```
