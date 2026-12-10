@@ -113,6 +113,20 @@ No instability anywhere in 1–5 MHz, including 4.5 and 5 MHz where the board us
 
 ![Reference filter results](results/2026-12-10/fpga_filter_1-5MHz.png)
 
+## Live tracking of a changing tone (2026-12-10)
+
+The canceller stays on (mode 2) while the tone jumps 1 -> 2 -> 3 -> 4 -> 5 MHz, instead of switching off and on at each frequency:
+
+| Tone | Right after the jump | ~1 s later |
+|---|---|---|
+| 1 MHz | 4.9 codes | 5.0 codes |
+| 2 MHz | 4.8 codes | 4.8 codes |
+| 3 MHz | 6.0 codes | 6.0 codes |
+| 4 MHz | 9.4 codes | 9.5 codes |
+| 5 MHz | 17.4 codes | 17.0 codes |
+
+Essentially the same levels as the dedicated off/on measurement above (4.97 / 4.90 / 6.30 / 9.79 / 17.18 codes) - the weights re-converge faster than the roughly 0.1-0.4 s averaging window used here, with no instability anywhere in the band.
+
 ## Before/after video (2026-12-10)
 
 A short video at 3 MHz, straight from SCPI captures (IN1 reference on top, IN2 residual below), switching the canceller on partway through. Red Pitaya's browser oscilloscope would overwrite our FPGA bitstream if opened, so this reads the same way the other scripts here do (`awc_demo.py`). Captures are slower than video frame rates (about 1 per second, the ASCII SCPI transfer is the limit), so the video is a time-lapse rather than a smooth scope trace, but the effect is clear: IN2 drops from full amplitude to near the noise floor within one second of switching on.

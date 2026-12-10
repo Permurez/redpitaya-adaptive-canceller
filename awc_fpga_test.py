@@ -290,6 +290,37 @@ class Tests:
                 break
         return {"rows": rows}
 
+    def track(self, freqs):
+        """Live tracking: the block stays on while the tone jumps between
+        frequencies, instead of switching off and on at each one."""
+        self.require_awc()
+        a = self.args
+        self.fpga.write("mode", 0)
+        self.fpga.write("s_delay", a.s_delay)
+        self.fpga.write("mu_shift", a.mu_shift)
+        self.dev.tone(freqs[0])
+        self.fpga.write("mode", 2)
+        rows = []
+        print(f"\ns_delay {a.s_delay}, mu_shift {a.mu_shift}, block stays on while the tone jumps")
+        print("  f [MHz]  right after jump [codes]  ~1 s later [codes]")
+        for f in freqs:
+            self.dev.tone(f)
+            p0, xs = self.listen(f)
+            base.check_peak(xs[0])
+            base.check_peak(xs[1])
+            time.sleep(1.0)
+            p1, xs = self.listen(f)
+            base.check_peak(xs[0])
+            base.check_peak(xs[1])
+            rows.append({"f_hz": f, "right_after_codes": float(abs(p0[1])),
+                         "after_1s_codes": float(abs(p1[1]))})
+            print(f"  {f / 1e6:7.3f}  {abs(p0[1]):24.2f}  {abs(p1[1]):17.2f}")
+            if abs(p1[1]) > 3000:
+                print("WARNING: residual still high 1 s after the jump, stopping")
+                break
+        self.fpga.write("mode", 0)
+        return {"rows": rows}
+
 
 def save(args, step, result):
     out = Path(args.out_dir)
@@ -302,7 +333,7 @@ def save(args, step, result):
 
 def parse_args():
     ap = argparse.ArgumentParser(description="Tests of the AWC FPGA block on the Red Pitaya")
-    ap.add_argument("step", choices=["load", "restore", "regs", "gen", "delay", "cancel"])
+    ap.add_argument("step", choices=["load", "restore", "regs", "gen", "delay", "cancel", "track"])
     ap.add_argument("--bit", help="bitstream (.bit.bin) for the load step")
     ap.add_argument("--host", default="192.168.1.11", help="board IP address")
     ap.add_argument("--port", type=int, default=5000, help="SCPI port")
@@ -362,7 +393,7 @@ def main():
         return 1
     finally:
         try:
-            if args.step in ("delay", "cancel") and fpga.is_awc():
+            if args.step in ("delay", "cancel", "track") and fpga.is_awc():
                 fpga.write("mode", 0)
         except Exception as e:
             print(f"WARNING: could not switch the block off: {e}")
