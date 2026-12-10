@@ -90,7 +90,28 @@ Weights stayed constant for 40 s at 3 and 4 MHz.
 
 ![FPGA on the board](results/2026-12-09/awc_fpga_board.png)
 
-**Known problem at 4.5–5 MHz.** The weights run to their limit and a 24–25 MHz oscillation clips IN2, for any adaptation step. At 25 MHz the 10-sample tap spacing is exactly two periods, so the filter gain there is w0 + w1. At 3 MHz (w0 + w1 = 1.09) a small 24 MHz component already appears (17–41 codes), at 4 MHz (w0 + w1 = −0.36) it does not. OUT2 leaks into the reference input IN1 through the resistor network: 0.3 % at 1 MHz, 1.0 % at 5 MHz, rising with frequency. Planned fix: a low-pass filter on the reference inside the FPGA, so nothing above about 10 MHz reaches the weights or OUT2.
+**Known problem at 4.5–5 MHz (fixed below).** The weights ran to their limit and a 24–25 MHz oscillation clipped IN2, for any adaptation step. At 25 MHz the 10-sample tap spacing is exactly two periods, so the filter gain there is w0 + w1. At 3 MHz (w0 + w1 = 1.09) a small 24 MHz component already appeared (17–41 codes), at 4 MHz (w0 + w1 = −0.36) it did not. OUT2 leaks into the reference input IN1 through the resistor network: 0.3 % at 1 MHz, 1.0 % at 5 MHz, rising with frequency.
+
+## Reference filter, full 1–5 MHz (2026-12-10)
+
+Fix for the 4.5–5 MHz problem above: a 5-sample moving average on the reference (IN1) inside the FPGA, ahead of the LMS history. Its response is zero at multiples of 25 MHz (Fs / 5), which removes the 24–25 MHz leakage component without touching the 1–5 MHz band it needs to cancel. It sits in front of the history buffer the weights are also computed from, so the s_delay calibration (OUT2 → IN2 analog loop) is unaffected — confirmed unchanged below.
+
+**Loop latency**, re-measured with the new build: 126.5 ns = 15.8 samples, s_delay = 19 (same as 2026-12-09, within measurement repeatability).
+
+**Cancellation** (s_delay 19, mu_shift 2, filter on):
+
+| Tone | Block off | Block on | Cancellation |
+|---|---|---|---|
+| 1 MHz | 1291.3 codes | 5.0 codes | −48.3 dB |
+| 2 MHz | 1296.7 codes | 4.9 codes | −48.4 dB |
+| 3 MHz | 1304.8 codes | 6.3 codes | −46.3 dB |
+| 4 MHz | 1316.0 codes | 9.8 codes | −42.6 dB |
+| 4.5 MHz | 1323.4 codes | 12.8 codes | −40.3 dB |
+| 5 MHz | 1330.7 codes | 17.2 codes | −37.8 dB |
+
+No instability anywhere in 1–5 MHz, including 4.5 and 5 MHz where the board used to stop on an over-range warning. Target for this milestone (≥ 25 dB) is met across the whole band.
+
+![Reference filter results](results/2026-12-10/fpga_filter_1-5MHz.png)
 
 ## Limits
 

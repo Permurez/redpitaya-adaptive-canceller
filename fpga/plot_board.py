@@ -42,7 +42,8 @@ def main(delay_path, cancel_path, out):
 
     fc = [r["f_hz"] / 1e6 for r in c["rows"]]
     db = [r["cancellation_db"] for r in c["rows"]]
-    bars = a2.bar([f"{v:.0f} MHz" for v in fc], db, color=BLUE, width=0.55)
+    labels = [f"{round(v * 2) / 2:g} MHz" for v in fc]  # round to 0.5 MHz, keep .5 visible
+    bars = a2.bar(labels, db, color=BLUE, width=0.55)
     for b, v in zip(bars, db):
         a2.text(b.get_x() + b.get_width() / 2, v - 1.5, f"{v:.1f} dB", ha="center", va="top",
                 color=INK, fontsize=9)

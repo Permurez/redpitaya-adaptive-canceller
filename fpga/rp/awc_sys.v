@@ -11,6 +11,7 @@
 //   0x0C  w0         current weight 0, 14 fractional bits (read only)
 //   0x10  w1         current weight 1 (read only)
 //   0x14  id         0x41574331, "AWC1" (read only)
+//   0x18  filt_en    1: 5-sample moving average on IN1 before awc_lms (default 1)
 module awc_sys (
     input                 clk_i,
     input                 rstn_i,
@@ -31,25 +32,56 @@ module awc_sys (
     reg [1:0] mode;
     reg [5:0] s_delay;
     reg [3:0] mu_shift;
+    reg       filt_en;
 
     always @(posedge clk_i) begin
         if (!rstn_i) begin
             mode     <= 2'd0;      // start silent
             s_delay  <= 6'd34;
             mu_shift <= 4'd2;
+            filt_en  <= 1'b1;      // filter on by default
         end else if (sys_wen) begin
             if (sys_addr[19:0] == 20'h00) mode     <= sys_wdata[1:0];
             if (sys_addr[19:0] == 20'h04) s_delay  <= sys_wdata[5:0];
             if (sys_addr[19:0] == 20'h08) mu_shift <= sys_wdata[3:0];
+            if (sys_addr[19:0] == 20'h18) filt_en  <= sys_wdata[0];
         end
     end
+
+    // 5-sample moving average on the reference (IN1). This removes the
+    // ~24-25 MHz ringing that destabilises the loop near 4.5-5 MHz. The
+    // filter response is zero at k * 25 MHz (= Fs / 5).
+    //
+    // It sits in front of awc_lms's own history buffer, so it does not
+    // change the s_delay calibration. s_delay still measures only the
+    // analog OUT2 -> IN2 loop (mode 1 test), which stays unfiltered.
+    reg signed [13:0] ref_hist [0:4];
+    integer k;
+    always @(posedge clk_i) begin
+        ref_hist[0] <= dat_a_i;
+        for (k = 1; k < 5; k = k + 1)
+            ref_hist[k] <= ref_hist[k-1];
+    end
+
+    reg signed [16:0] ref_sum;
+    always @(posedge clk_i)
+        ref_sum <= ref_hist[0] + ref_hist[1] + ref_hist[2] + ref_hist[3] + ref_hist[4];
+
+    // Divide by 5: multiply by round(2^18 / 5) = 52429, then shift right
+    // by 18 bits. Error below 0.01%. The "+ 2^17" term rounds to nearest.
+    reg signed [34:0] ref_scaled;
+    always @(posedge clk_i)
+        ref_scaled <= ref_sum * 18'sd52429 + 35'sd131072;
+
+    wire signed [13:0] ref_avg    = ref_scaled[31:18];
+    wire signed [13:0] ref_for_lms = filt_en ? ref_avg : dat_a_i;
 
     wire signed [13:0] anti;
     wire signed [17:0] w0, w1;
 
     awc_lms i_lms (
         .clk(clk_i), .rstn(rstn_i), .enable(mode == 2'd2),
-        .ref_in(dat_a_i), .err_in(dat_b_i),
+        .ref_in(ref_for_lms), .err_in(dat_b_i),
         .s_delay(s_delay), .mu_shift(mu_shift),
         .anti_out(anti), .w0_out(w0), .w1_out(w1)
     );
@@ -81,6 +113,7 @@ module awc_sys (
                 20'h0C:  sys_rdata <= {{14{w0[17]}}, w0};
                 20'h10:  sys_rdata <= {{14{w1[17]}}, w1};
                 20'h14:  sys_rdata <= ID;
+                20'h18:  sys_rdata <= {31'd0, filt_en};
                 default: sys_rdata <= 32'd0;
             endcase
         end
