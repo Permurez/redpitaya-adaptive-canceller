@@ -35,7 +35,8 @@ import awc_wired_proto as base
 from awc_wired_proto import FS, FULL_SCALE, N
 
 BASE_ADDR = 0x40300000
-REG = {"mode": 0x00, "s_delay": 0x04, "mu_shift": 0x08, "w0": 0x0C, "w1": 0x10, "id": 0x14}
+REG = {"mode": 0x00, "s_delay": 0x04, "mu_shift": 0x08, "w0": 0x0C, "w1": 0x10, "id": 0x14,
+       "filt_en": 0x18}
 AWC_ID = 0x41574331
 MONITOR = "/opt/redpitaya/bin/monitor"
 FACTORY_DTBO = "/opt/redpitaya/fpga/z10_125/v0.94/fpga.dtbo"
@@ -83,7 +84,7 @@ class Fpga:
 
     def write(self, name, value):
         self.ssh(f"{MONITOR} {BASE_ADDR + REG[name]:#x} {value:#x}")
-        if name in ("mode", "s_delay", "mu_shift") and self.read(name) != value:
+        if name in ("mode", "s_delay", "mu_shift", "filt_en") and self.read(name) != value:
             raise base.ScpiError(f"register {name} did not take {value}")
 
     def is_awc(self):
@@ -150,7 +151,8 @@ class Simulator:
 
     def __init__(self):
         self.rng = np.random.default_rng()
-        self.regs = {"mode": 0, "s_delay": 34, "mu_shift": 2, "w0": 0, "w1": 0, "id": AWC_ID}
+        self.regs = {"mode": 0, "s_delay": 34, "mu_shift": 2, "w0": 0, "w1": 0, "id": AWC_ID,
+                     "filt_en": 1}
         self.f = 3e6
 
     # Fpga part

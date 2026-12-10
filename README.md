@@ -8,9 +8,9 @@ Real-time cancellation of an interfering signal with an adaptive filter, on a Re
 | Prototype 2: unknown tone | PC over SCPI, measured on the board | −61 to −70 dB on the first computed anti-wave |
 | Prototype 3: random noise 1–5 MHz | PC over SCPI, measured on the board | −46 to −50 dB |
 | LMS canceller in Verilog | Simulation | −40 to −46 dB, retunes in under 0.2 ms |
-| LMS canceller in the FPGA | Red Pitaya, real time | −43 to −48 dB at 1–4 MHz |
+| LMS canceller in the FPGA | Red Pitaya, real time | −38 to −48 dB across 1–5 MHz |
 
-Details and plots: [results.md](results.md). Above 4 MHz the FPGA version still oscillates at about 25 MHz, see results.
+Details and plots: [results.md](results.md).
 
 ## Hardware
 
@@ -37,8 +37,10 @@ OUT2 -- 1k --+                   OUT2 ---- 1k ---N ----> IN2  (residual)
 | `fpga/rp/tb_awc_sys.v` | Register and mode test for the wrapper |
 | `fpga/rp/make_project.sh` | Creates `prj/awc` in a RedPitaya-FPGA checkout (branch `Release-2026.1`) |
 | `awc_fpga_test.py` | Loads a bitstream and tests the FPGA block on the board: generator, loop latency, cancellation |
+| `awc_ctl.py` | Quick register control on the board (mode, s_delay, mu_shift, filt_en) without a full measurement |
 | `fpga/plot_board.py` | Plots the on-board latency and cancellation results |
 | `fpga/check_timing.tcl` | Vivado build for the Zynq 7010 at 125 MHz, resource and timing reports |
+| `.github/workflows/verilog-tests.yml` | Runs the two test benches on GitHub Actions |
 | `results/` | Raw results (`.json`, `.csv`) and plots |
 
 ## Usage
@@ -69,4 +71,13 @@ python3 awc_fpga_test.py load --bit awc.bit.bin     # program the FPGA, check th
 python3 awc_fpga_test.py delay --freqs 1,1.5,2,2.5,3,3.5,4,4.5,5
 python3 awc_fpga_test.py cancel --s-delay 19 --freqs 1,2,3,4
 python3 awc_fpga_test.py restore                     # back to the factory v0.94
+```
+
+Quick register control without a full measurement:
+
+```bash
+python3 awc_ctl.py status            # mode, s_delay, mu_shift, filt_en, weights
+python3 awc_ctl.py on                # mode 2, cancellation running
+python3 awc_ctl.py off               # mode 0, OUT2 silent
+python3 awc_ctl.py set mu_shift 3
 ```
