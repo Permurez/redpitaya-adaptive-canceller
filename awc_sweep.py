@@ -126,13 +126,23 @@ def parse_list(text, scale=1.0):
 # ---------------------------------------------------------------- board access
 
 class Fpga(fpga_test.Fpga):
-    """Register access over one shared SSH connection instead of a login per call."""
-    MUX = ["-o", "ControlMaster=auto", "-o", "ControlPersist=60",
+    """Register access over one shared SSH connection instead of a login per call.
+    If the shared connection cannot be set up, plain SSH is used instead."""
+    mux = ["-o", "ControlMaster=auto", "-o", "ControlPersist=60",
            "-o", f"ControlPath={tempfile.gettempdir()}/awc-ssh-%C"]
 
+    def _run(self, cmd, extra):
+        return subprocess.run(["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5", *extra,
+                               f"root@{self.host}", cmd], capture_output=True, text=True, timeout=60)
+
     def ssh(self, cmd):
-        r = subprocess.run(["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5", *self.MUX,
-                            f"root@{self.host}", cmd], capture_output=True, text=True, timeout=60)
+        r = self._run(cmd, self.mux)
+        if r.returncode != 0 and self.mux:
+            plain = self._run(cmd, [])
+            if plain.returncode == 0:
+                print(f"note: shared SSH connection not available ({r.stderr.strip()[:80]}), using plain SSH")
+                self.mux = []
+            r = plain
         if r.returncode != 0:
             raise ScpiError(f"ssh '{cmd}': {r.stderr.strip() or r.stdout.strip()}")
         return r.stdout.strip()
