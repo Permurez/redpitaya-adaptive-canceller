@@ -9,6 +9,7 @@
 !/awc_fpga_test.py
 !/awc_ctl.py
 !/awc_demo.py
+!/awc_sweep.py
 !/fpga/
 !/results/
 !/.github/

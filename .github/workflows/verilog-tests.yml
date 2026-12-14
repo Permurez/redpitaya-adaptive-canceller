@@ -1,4 +1,4 @@
-name: Verilog tests
+name: Tests
 
 on:
   push:
@@ -24,3 +24,31 @@ jobs:
           iverilog -g2005 -o tb_sys.vvp fpga/rp/awc_sys.v fpga/awc_lms.v fpga/rp/tb_awc_sys.v
           vvp tb_sys.vvp | tee tb_sys.out
           grep -q "RESULT: PASS" tb_sys.out
+
+  board-model:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install numpy
+        run: pip install numpy
+
+      - name: awc_sweep.py --sim (cancellation at 3 MHz, DC-offset sweep)
+        run: |
+          python3 awc_sweep.py cancel --sim --freqs 3 --avg 1 --out-dir ci_out
+          python3 awc_sweep.py offset --sim --freqs 3 --offsets=-6,-4,-2 --avg 1 --out-dir ci_out
+          python3 - <<'PY'
+          import glob, json, math
+          last = lambda step: json.load(open(sorted(glob.glob(f"ci_out/*_{step}_*.json"))[-1]))["rows"]
+          db = last("cancel")[0]["cancellation_db"]
+          r = {round(x["offset_v"] * 1e3): x for x in last("offset")}
+          flip = abs((r[-2]["residual_phase_deg"] - r[-6]["residual_phase_deg"] + 180) % 360 - 180)
+          print(f"3 MHz: {db:.1f} dB; offset sweep dB {[round(r[k]['cancellation_db'], 1) for k in (-6, -4, -2)]}, phase flip {flip:.0f} deg")
+          assert db < -40, "model cancellation at 3 MHz too weak"
+          assert r[-4]["cancellation_db"] < min(r[-6]["cancellation_db"], r[-2]["cancellation_db"]) - 10
+          assert flip > 150, "residual phase should flip across the offset that zeroes the IN1 DC"
+          PY
