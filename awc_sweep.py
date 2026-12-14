@@ -471,6 +471,8 @@ class Steps:
             self.dev.source(1, f, a.amp)
             self.fpga.write("mode", 0)
             p0 = self.listen(f)
+            if p0["in1_abs"] < fpga_test.MIN_LEVEL:
+                raise StopMeasurement(f"STOP: IN1 only {p0['in1_abs']:.0f} codes, check the wires")
             self.fpga.write("mode", 1)
             p1 = self.listen(f, loop=True)
             self.fpga.write("mode", 0)
