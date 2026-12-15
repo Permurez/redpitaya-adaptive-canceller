@@ -167,7 +167,7 @@ About 40 minutes earlier the best point was near −3 mV, so a fixed correction 
 - They describe the tone only. With the blocker on, 0.00–0.21 codes are left, about the noise of the measurement in that bin, so the spread between −77 and −110 dB is not meaningful.
 - Counting everything on IN2 (noise, harmonics), the RMS level drops by 31–42 dB. IN2 alone, with both outputs off, has about 12 codes RMS of noise. The largest remaining line is the second harmonic, up to 36 codes at 11.5 MHz; 13 codes of it are there with the canceller off.
 - IN2 is also the error input of the loop. Crosstalk from IN1 to IN2 inside the board is cancelled along with the signal, so node N itself may be left with more than IN2 shows. This was not measured.
-- Around 6.25 and 12.5 MHz the two weights, 10 samples apart, cannot set the phase. These bands were not measured.
+- Around 6.25 and 12.5 MHz two weights 10 samples apart cannot set the phase, so the plot leaves these bands out. With the `tap` register at 3, ten tones at 5.5–7 and 11.5–13.5 MHz reach −91 dB or better (`results/2026-12-15/cancel_tap3.json`).
 - Leakage from OUT2 back to IN1 peaks at 0.92 near 24.5 MHz (0.06 after the reference filter). Mode 1 of the previous bitstream, which skips that filter, showed a 23.9 MHz line and was stopped. s_delay above 5 MHz is therefore the 1–5 MHz value, not a separate measurement.
 
 ## Limits
