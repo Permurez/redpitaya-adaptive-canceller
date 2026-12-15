@@ -6,12 +6,20 @@
 //
 // Registers (base 0x40300000):
 //   0x00  mode       0 off, 1 IN1 straight to OUT2 (latency test), 2 cancel
-//   0x04  s_delay    OUT2 -> IN2 latency in samples, plus 3 (default 34)
+//                    OUT2 is limited to +-0.5 V in modes 1 and 2
+//   0x04  s_delay    OUT2 -> IN2 latency in samples, plus 3 (default 19)
 //   0x08  mu_shift   adaptation step, larger = slower (default 2)
 //   0x0C  w0         current weight 0, 14 fractional bits (read only)
 //   0x10  w1         current weight 1 (read only)
-//   0x14  id         0x41574331, "AWC1" (read only)
+//   0x14  id         0x41574332, "AWC2" (read only)
 //   0x18  filt_en    1: 5-sample moving average on IN1 before awc_lms (default 1)
+//   0x1C  tap        samples between the two weights, 1-63 (default 10, 0 is stored as 1)
+//   0x20  dc_en      1: remove the DC offset of IN1 and IN2 inside awc_lms (default 1),
+//                    tracked all the time; 0 is for A/B tests
+//   0x24  filt_m1    1: the same 5-sample average on IN1 in mode 1 too (default 1).
+//                    It adds 5 samples to the delay measured in mode 1, so
+//                    s_delay = measured - 5 + 3. With 0, OUT2 -> IN1 leakage
+//                    near 24 MHz can make mode 1 oscillate.
 module awc_sys (
     input                 clk_i,
     input                 rstn_i,
@@ -27,24 +35,34 @@ module awc_sys (
     output reg            sys_err,
     output reg            sys_ack
 );
-    localparam [31:0] ID = 32'h41574331;
+    localparam [31:0] ID = 32'h41574332;
+    localparam signed [13:0] LIMIT = 14'sd4096;   // 0.5 V in DAC codes
 
     reg [1:0] mode;
     reg [5:0] s_delay;
     reg [3:0] mu_shift;
     reg       filt_en;
+    reg [5:0] tap;
+    reg       dc_en;
+    reg       filt_m1;
 
     always @(posedge clk_i) begin
         if (!rstn_i) begin
             mode     <= 2'd0;      // start silent
-            s_delay  <= 6'd34;
+            s_delay  <= 6'd19;
             mu_shift <= 4'd2;
             filt_en  <= 1'b1;      // filter on by default
+            tap      <= 6'd10;
+            filt_m1  <= 1'b1;
+            dc_en    <= 1'b1;      // the offsets set the floor, measured on the board
         end else if (sys_wen) begin
             if (sys_addr[19:0] == 20'h00) mode     <= sys_wdata[1:0];
             if (sys_addr[19:0] == 20'h04) s_delay  <= sys_wdata[5:0];
             if (sys_addr[19:0] == 20'h08) mu_shift <= sys_wdata[3:0];
             if (sys_addr[19:0] == 20'h18) filt_en  <= sys_wdata[0];
+            if (sys_addr[19:0] == 20'h1C) tap      <= (sys_wdata[5:0] == 0) ? 6'd1 : sys_wdata[5:0];
+            if (sys_addr[19:0] == 20'h20) dc_en    <= sys_wdata[0];
+            if (sys_addr[19:0] == 20'h24) filt_m1  <= sys_wdata[0];
         end
     end
 
@@ -54,7 +72,7 @@ module awc_sys (
     //
     // It sits in front of awc_lms's own history buffer, so it does not
     // change the s_delay calibration. s_delay still measures only the
-    // analog OUT2 -> IN2 loop (mode 1 test), which stays unfiltered.
+    // analog OUT2 -> IN2 loop. Mode 1 does include the filter when filt_m1 = 1.
     reg signed [13:0] ref_hist [0:4];
     integer k;
     always @(posedge clk_i) begin
@@ -79,17 +97,21 @@ module awc_sys (
     wire signed [13:0] anti;
     wire signed [17:0] w0, w1;
 
-    awc_lms i_lms (
+    awc_lms #(.LIMIT(LIMIT)) i_lms (
         .clk(clk_i), .rstn(rstn_i), .enable(mode == 2'd2),
         .ref_in(ref_for_lms), .err_in(dat_b_i),
-        .s_delay(s_delay), .mu_shift(mu_shift),
+        .s_delay(s_delay), .tap(tap), .dc_en(dc_en), .mu_shift(mu_shift),
         .anti_out(anti), .w0_out(w0), .w1_out(w1)
     );
+
+    // Mode 1 passes IN1, filtered or raw, with the output limit of the canceller.
+    wire signed [13:0] in1 = filt_m1 ? ref_avg : dat_a_i;
+    wire signed [13:0] in1_lim = (in1 > LIMIT) ? LIMIT : (in1 < -LIMIT) ? -LIMIT : in1;
 
     reg [13:0] out_b;
     always @(posedge clk_i) begin
         if (!rstn_i)            out_b <= 14'd0;
-        else if (mode == 2'd1)  out_b <= dat_a_i;
+        else if (mode == 2'd1)  out_b <= in1_lim;
         else if (mode == 2'd2)  out_b <= anti;
         else                    out_b <= 14'd0;
     end
@@ -114,6 +136,9 @@ module awc_sys (
                 20'h10:  sys_rdata <= {{14{w1[17]}}, w1};
                 20'h14:  sys_rdata <= ID;
                 20'h18:  sys_rdata <= {31'd0, filt_en};
+                20'h1C:  sys_rdata <= {26'd0, tap};
+                20'h20:  sys_rdata <= {31'd0, dc_en};
+                20'h24:  sys_rdata <= {31'd0, filt_m1};
                 default: sys_rdata <= 32'd0;
             endcase
         end

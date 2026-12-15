@@ -10,6 +10,7 @@
 !/awc_ctl.py
 !/awc_demo.py
 !/awc_sweep.py
+!/awc2_sweep.py
 !/fpga/
 !/results/
 !/.github/

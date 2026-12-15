@@ -1,5 +1,5 @@
 // Test bench: simulated wires, ADC noise and a tone that keeps changing.
-// Options: +sdelay=N (default 34), +mu=N (default 2), +csv=FILE
+// Options: +sdelay=N (default 34), +mu=N (default 2), +tap=N (default 10), +dc=0|1 (default 0), +csv=FILE
 `timescale 1ns/1ps
 module tb_awc_lms;
     localparam PATH = 31;         // OUT2 -> IN2 latency, 250 ns measured on the board
@@ -11,12 +11,14 @@ module tb_awc_lms;
     reg clk = 0, rstn = 0, enable = 1;
     reg signed [13:0] ref_in = 0, err_in = 0;
     reg [5:0] s_delay = PATH + 3; // plus three pipeline stages
+    reg [5:0] tap = 10;
+    reg dc_en = 0;
     reg [3:0] mu_shift = 2;
     wire signed [13:0] anti_out;
     always #4 clk = ~clk;         // 125 MHz
 
     awc_lms dut (.clk(clk), .rstn(rstn), .enable(enable), .ref_in(ref_in), .err_in(err_in),
-                 .s_delay(s_delay), .mu_shift(mu_shift), .anti_out(anti_out));
+                 .s_delay(s_delay), .tap(tap), .dc_en(dc_en), .mu_shift(mu_shift), .anti_out(anti_out));
 
     real f0 [0:NSEG-1], f1 [0:NSEG-1], amp [0:NSEG-1], jump [0:NSEG-1];
     reg [8*28-1:0] name [0:NSEG-1];
@@ -49,6 +51,8 @@ module tb_awc_lms;
         segment(6, "control: switched off", 3.0e6, 3.0e6, 0.30,  0);
         if ($value$plusargs("sdelay=%d", s_delay)) ;
         if ($value$plusargs("mu=%d", mu_shift)) ;
+        if ($value$plusargs("tap=%d", tap)) ;
+        if ($value$plusargs("dc=%d", dc_en)) ;
         csv = 0;
         if ($value$plusargs("csv=%s", csv_name)) begin
             csv = $fopen(csv_name, "w");

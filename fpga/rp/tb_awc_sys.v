@@ -46,21 +46,64 @@ module tb_awc_sys;
 
     initial begin
         repeat (5) @(negedge clk); rstn = 1;
-        read(32'h14, v);  check("id", v, 32'h41574331);
+        read(32'h14, v);  check("id", v, 32'h41574332);
         read(32'h00, v);  check("mode after reset", v, 0);
-        read(32'h04, v);  check("s_delay after reset", v, 34);
+        read(32'h04, v);  check("s_delay after reset", v, 19);
         read(32'h08, v);  check("mu_shift after reset", v, 2);
+
+        read(32'h1C, v);  check("tap after reset", v, 10);
+        read(32'h20, v);  check("dc_en after reset", v, 1);
+        read(32'h24, v);  check("filt_m1 after reset", v, 1);
 
         a = 14'h1234; repeat (5) @(negedge clk);
         check("OUT2 in mode 0", out_b, 0);
         check("OUT1", out_a, 0);
 
+        // Mode 1 with the filter (reset state): a pulse of 1000 becomes five samples
+        // of 200, centred 5 samples later than the raw path (register at n = 1).
+        a = 0; repeat (10) @(negedge clk);
         write(32'h00, 1);
+        repeat (10) @(negedge clk);
+        for (n = 0; n < 16; n = n + 1) begin
+            a = (n == 0) ? 1000 : 0;
+            @(negedge clk);
+            check("mode 1 filtered pulse", out_b, (n >= 3 && n <= 7) ? 200 : 0);
+        end
+        // 25 MHz must not get through in mode 1 with the filter on.
+        for (p = 0; p < 30; p = p + 1) begin
+            a = seq25[p % 5]; @(negedge clk);
+            if (p > 12 && ($signed(out_b) > 2 || $signed(out_b) < -2)) begin
+                $display("FAIL: mode 1, 25 MHz passes the filter: %0d", $signed(out_b)); failed = failed + 1;
+            end
+        end
+        // The 0.5 V limit also holds behind the filter.
+        a = 8191; repeat (12) @(negedge clk); check("mode 1 filtered, limit", out_b, 4096);
+        a = -8192; repeat (12) @(negedge clk); check("mode 1 filtered, -limit", out_b, -4096 & 14'h3fff);
+
+        write(32'h24, 0); read(32'h24, v); check("filt_m1 write", v, 0);
+        repeat (3) @(negedge clk);
         for (n = 0; n < 20; n = n + 1) begin
             a = n * 300 - 3000;
             @(negedge clk);
             if (n > 2) check("OUT2 = IN1 after one register", out_b, (n * 300 - 3000) & 14'h3fff);
         end
+
+        // Mode 1 limit: +-4096 codes (0.5 V), exact values inside the range.
+        a = 8191;   repeat (2) @(negedge clk); check("mode 1 limit, +full scale", out_b, 4096);
+        a = 4097;   repeat (2) @(negedge clk); check("mode 1 limit, 4097", out_b, 4096);
+        a = 4095;   repeat (2) @(negedge clk); check("mode 1 inside, 4095", out_b, 4095);
+        a = -8192;  repeat (2) @(negedge clk); check("mode 1 limit, -full scale", out_b, -4096 & 14'h3fff);
+        a = -4097;  repeat (2) @(negedge clk); check("mode 1 limit, -4097", out_b, -4096 & 14'h3fff);
+        a = -4095;  repeat (2) @(negedge clk); check("mode 1 inside, -4095", out_b, -4095 & 14'h3fff);
+        a = 0;
+
+        write(32'h24, 1); read(32'h24, v); check("filt_m1 write back", v, 1);
+
+        write(32'h1C, 63); read(32'h1C, v); check("tap write", v, 63);
+        write(32'h1C, 0);  read(32'h1C, v); check("tap 0 stored as 1", v, 1);
+        write(32'h1C, 10); read(32'h1C, v); check("tap write back", v, 10);
+        write(32'h20, 0);  read(32'h20, v); check("dc_en write", v, 0);
+        write(32'h20, 1);  read(32'h20, v); check("dc_en write back", v, 1);
 
         write(32'h04, 40); read(32'h04, v); check("s_delay write", v, 40);
         write(32'h08, 5);  read(32'h08, v); check("mu_shift write", v, 5);

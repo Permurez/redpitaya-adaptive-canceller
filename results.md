@@ -133,8 +133,45 @@ A short video at 3 MHz, straight from SCPI captures (IN1 reference on top, IN2 r
 
 [demo_3mhz.mp4](results/2026-12-10/demo_3mhz.mp4)
 
+## DC offsets set the floor, and a DC blocker removes it (2026-12-15)
+
+**Cause.** The FPGA block gets raw ADC codes with a small DC offset. The LMS update multiplies reference and residual, so the two offsets add a constant error to every weight update and the weights settle beside the best point.
+
+**Test.** A DC offset was added to OUT1 (0.28 V tone) in 0.5 mV steps from −5 to 0 mV. The residual falls almost linearly to a minimum and its phase flips by about 180° behind it at 3, 5, 8.5 and 11 MHz. At 14.5 and 16.5 MHz the lowest point is at the edge of the range, so the flip is not shown there.
+
+| Tone | No offset | Best point | at |
+|---|---|---|---|
+| 3 MHz | −44.6 dB | −93.5 dB | −4.5 mV |
+| 5 MHz | −35.9 dB | −78.3 dB | −4.5 mV |
+| 8.5 MHz | −43.8 dB | −84.7 dB | −4.5 mV |
+| 11 MHz | −46.4 dB | −73.5 dB | −4.5 mV |
+| 14.5 MHz | −46.7 dB | −85.8 dB | −5 mV (edge of the range) |
+| 16.5 MHz | −45.3 dB | −62.0 dB | −5 mV (edge of the range) |
+
+About 40 minutes earlier the best point was near −3 mV, so a fixed correction is not enough.
+
+**Fix.** A first-order high-pass (4.9 kHz corner) on both inputs of the LMS block, register `dc_en`. Same bitstream, blocker off and on:
+
+| Tone | `dc_en` 0 | `dc_en` 1 |
+|---|---|---|
+| 1 MHz | −47.1 dB | −93.3 dB |
+| 3 MHz | −45.4 dB | −108.2 dB |
+| 5 MHz | −37.6 dB | −91.0 dB |
+
+**Whole band**, 25 tones from 1 to 17.5 MHz, OUT1 0.3 V, s_delay 19, mu_shift 2, reference filter on: −31.3 to −50.0 dB with the previous bitstream, −77 dB or better with the DC blocker. No stops.
+
+![Cancellation vs frequency](results/2026-12-15/cancellation_vs_frequency.png)
+
+**How to read these numbers.**
+
+- They describe the tone only. With the blocker on, 0.00–0.21 codes are left, about the noise of the measurement in that bin, so the spread between −77 and −110 dB is not meaningful.
+- Counting everything on IN2 (noise, harmonics), the RMS level drops by 31–42 dB. IN2 alone, with both outputs off, has about 12 codes RMS of noise. The largest remaining line is the second harmonic, up to 36 codes at 11.5 MHz; 13 codes of it are there with the canceller off.
+- IN2 is also the error input of the loop. Crosstalk from IN1 to IN2 inside the board is cancelled along with the signal, so node N itself may be left with more than IN2 shows. This was not measured.
+- Around 6.25 and 12.5 MHz the two weights, 10 samples apart, cannot set the phase. These bands were not measured.
+- Leakage from OUT2 back to IN1 peaks at 0.92 near 24.5 MHz (0.06 after the reference filter). Mode 1 of the previous bitstream, which skips that filter, showed a 23.9 MHz line and was stopped. s_delay above 5 MHz is therefore the 1–5 MHz value, not a separate measurement.
+
 ## Limits
 
 - The disturbance and the anti-wave come from the same board and clock. An independent source will be harder.
 - Prototypes 1–3 cancel a signal that repeats. Live non-repeating noise needs the FPGA and a disturbance delayed by at least the loop latency (about 250 ns).
-- These are wired measurements at 1–5 MHz.
+- These are wired measurements at 1–17.5 MHz, one tone at a time.
