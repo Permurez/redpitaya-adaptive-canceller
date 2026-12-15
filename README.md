@@ -9,7 +9,7 @@ Real-time cancellation of an interfering signal with an adaptive filter, on a Re
 | Prototype 3: random noise 1–5 MHz | PC over SCPI, measured on the board | −46 to −50 dB |
 | LMS canceller in Verilog | Simulation | −40 to −46 dB, retunes in under 0.2 ms |
 | LMS canceller in the FPGA | Red Pitaya, real time, one tone | −31 to −50 dB across 1–17.5 MHz |
-| The same with a DC blocker | Red Pitaya, real time, one tone | tone 77 dB down or more, at or near the measurement floor; 31–42 dB counting all noise and harmonics |
+| The same with a DC blocker | Red Pitaya, real time, one tone | tone 77 dB down or more, at or near the measurement floor; 31–42 dB counting all noise and harmonics. Measured on IN2; crosstalk limits what can be claimed for the node itself to about 42 dB |
 
 ![Cancellation vs frequency](results/2026-12-15/cancellation_vs_frequency.png)
 
