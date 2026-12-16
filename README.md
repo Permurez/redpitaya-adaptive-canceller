@@ -10,6 +10,7 @@ Real-time cancellation of an interfering signal with an adaptive filter, on a Re
 | LMS canceller in Verilog | Simulation | −40 to −46 dB, retunes in under 0.2 ms |
 | LMS canceller in the FPGA | Red Pitaya, real time, one tone | −31 to −50 dB across 1–17.5 MHz |
 | The same with a DC blocker | Red Pitaya, real time, one tone | tone 77 dB down or more, at or near the measurement floor; 31–42 dB counting all noise and harmonics. Measured on IN2; crosstalk limits what can be claimed for the node itself to about 42 dB |
+| 16-weight LMS canceller (AWC3) | Red Pitaya, real time, up to 5 tones at once, or 100 kHz wide noise | −45 to −53 dB in 0.5–6 MHz; 35–43 dB counting all noise on IN2 |
 
 ![Cancellation vs frequency](results/2026-12-15/cancellation_vs_frequency.png)
 
@@ -35,6 +36,10 @@ OUT2 -- 1k --+                   OUT2 ---- 1k ---N ----> IN2  (residual)
 | `awc_feedforward_proto.py` | Prototype 3: random noise, IN1 listens and IN2 measures the residual |
 | `fpga/awc_lms.v` | Real-time canceller: two weights, delayed LMS, DC blocker |
 | `fpga/tb_awc_lms.v` | Test bench: the tone changes amplitude, phase and frequency |
+| `fpga/awc_fir_lms.v`, `fpga/rp/awc3_sys.v` | Canceller with 16 weights for several tones at once, and its wrapper |
+| `fpga/rp/tb_awc3_loop.v` | Closed-loop test of AWC3 next to AWC2 (takes about half an hour) |
+| `fpga/plot_multitone.py` | Compares AWC2 and AWC3 results |
+| `awc3_multitone.py` | Several tones and noise at once, on AWC2 or AWC3 |
 | `fpga/plot_sim.py` | Plots the test bench CSV |
 | `fpga/rp/awc_sys.v` | Red Pitaya wrapper in place of the PID block, registers at 0x40300000 |
 | `fpga/rp/tb_awc_sys.v` | Register and mode test for the wrapper |

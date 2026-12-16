@@ -170,8 +170,33 @@ About 40 minutes earlier the best point was near −3 mV, so a fixed correction 
 - Around 6.25 and 12.5 MHz two weights 10 samples apart cannot set the phase, so the plot leaves these bands out. With the `tap` register at 3, ten tones at 5.5–7 and 11.5–13.5 MHz reach −91 dB or better (`results/2026-12-15/cancel_tap3.json`).
 - Leakage from OUT2 back to IN1 peaks at 0.92 near 24.5 MHz (0.06 after the reference filter). Mode 1 of the previous bitstream, which skips that filter, showed a 23.9 MHz line and was stopped. s_delay above 5 MHz is therefore the 1–5 MHz value, not a separate measurement.
 
+## Several waves at once (2026-12-16)
+
+AWC2 has two weights, enough for one tone. AWC3 has 16. Same wires and the same signals, OUT1 0.3 V peak in total. Each value is the drop of everything on IN2 in 0.5-6 MHz:
+
+| Signal | AWC2 | AWC3 | AWC3, repeat | AWC3, all of IN2 |
+|---|---|---|---|---|
+| 3 MHz | −53.5 dB | −53.2 dB | −53.3 dB | −42.8 dB |
+| 2 + 5 MHz | −6.1 dB | −50.7 dB | −50.6 dB | −39.8 dB |
+| 1.3 + 3.7 MHz | −0.2 dB | −50.5 dB | −50.6 dB | −39.7 dB |
+| 1.3 + 2.9 + 4.6 MHz | −0.1 dB | −48.9 dB | −48.5 dB | −38.3 dB |
+| 1 + 1.9 + 2.8 + 3.7 + 4.6 MHz | 0.0 dB | −46.3 dB | −46.3 dB | −35.6 dB |
+| 3 + 3.5 MHz | −8.0 dB | −50.0 dB | −50.3 dB | −39.6 dB |
+| noise, 2.95-3.05 MHz | −27.8 dB | −44.6 dB | −44.9 dB | −35.5 dB |
+| the same noise + 1.2 + 4.7 MHz | −0.1 dB | −44.8 dB | −44.5 dB | −35.3 dB |
+
+![AWC2 and AWC3](results/2026-12-16/old_vs_new.png)
+
+[Spectra before and after](results/2026-12-16/spectra_awc3.png). Each single tone drops by 75 dB or more. Five tones stayed at −46 dB for 133 s with steady weights.
+
+- **No Fourier transform in the canceller.** It is time-domain LMS. The FFT is only in the measurement script.
+- **The spacing of the weights matters.** With `tap` 4 the script stopped at five tones: a 117-code line appeared at 18-35 MHz. The filter memory is then too short to separate the tones, and exact cancellation would need weights that add up to 783 (calculated). With `tap` 8 the sum is 2 and the OUT2 to IN1 leakage loop has a gain of about 0.06. All AWC3 values above use `tap` 8, `mu_shift` 2.
+- **The noise repeats every 131 us**, because OUT1 plays a buffer. The filter remembers about 1 us.
+- **Wide noise is not solved.** For 1-5 MHz noise the simulation gives only about −2 dB, since the anti-wave arrives later than the disturbance.
+- A second AWC2 run at 3 MHz, at the end of its series, gave −43.3 dB instead of −53.5 dB; the cause is not known.
+
 ## Limits
 
 - The disturbance and the anti-wave come from the same board and clock. An independent source will be harder.
 - Prototypes 1–3 cancel a signal that repeats. Live non-repeating noise needs the FPGA and a disturbance delayed by at least the loop latency (about 250 ns).
-- These are wired measurements at 1–17.5 MHz, one tone at a time.
+- These are wired measurements: one tone at 1–17.5 MHz, several tones and narrow noise at 1–5 MHz.
