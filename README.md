@@ -40,6 +40,8 @@ OUT2 -- 1k --+                   OUT2 ---- 1k ---N ----> IN2  (residual)
 | `fpga/rp/tb_awc3_loop.v` | Closed-loop test of AWC3 next to AWC2 (takes about half an hour) |
 | `fpga/plot_multitone.py` | Compares AWC2 and AWC3 results |
 | `awc3_multitone.py` | Several tones and noise at once, on AWC2 or AWC3 |
+| `awc3_changing.py` | Mixtures that change while the canceller is on |
+| `awc3_external.py` | Signal from an external generator (not yet tried with one) |
 | `fpga/plot_sim.py` | Plots the test bench CSV |
 | `fpga/rp/awc_sys.v` | Red Pitaya wrapper in place of the PID block, registers at 0x40300000 |
 | `fpga/rp/tb_awc_sys.v` | Register and mode test for the wrapper |

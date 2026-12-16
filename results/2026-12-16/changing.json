@@ -1,0 +1,84 @@
+{
+ "simulated": false,
+ "tap": 8,
+ "mu_shift": 2,
+ "rows": [
+  {
+   "part": "swap",
+   "signal": "one",
+   "band_db": -53.26274421991223,
+   "whole_in2_db": -42.64786505826703,
+   "off_rms": 923.2708367077882
+  },
+  {
+   "part": "swap",
+   "signal": "two",
+   "band_db": -50.53898357736835,
+   "whole_in2_db": -39.52694034167185,
+   "off_rms": 659.07833160887
+  },
+  {
+   "part": "swap",
+   "signal": "three",
+   "band_db": -48.84528344992391,
+   "whole_in2_db": -38.1794293068705,
+   "off_rms": 534.9041526379342
+  },
+  {
+   "part": "swap",
+   "signal": "five",
+   "band_db": -46.392951323490344,
+   "whole_in2_db": -35.80524150203616,
+   "off_rms": 413.76826903089676
+  },
+  {
+   "part": "swap",
+   "signal": "close",
+   "band_db": -49.93002358381333,
+   "whole_in2_db": -39.65476889762362,
+   "off_rms": 654.6507784060145
+  },
+  {
+   "part": "swap",
+   "signal": "one",
+   "band_db": -53.203478153140736,
+   "whole_in2_db": -42.864790226753215,
+   "off_rms": 923.2708367077882
+  },
+  {
+   "part": "changing",
+   "signal": "3 tones, strength +-50 %, 7.6 kHz",
+   "band_db": -45.22079636693901,
+   "whole_in2_db": -37.863642994695375,
+   "off_rms": 561.1986176317537
+  },
+  {
+   "part": "changing",
+   "signal": "3 tones, +-20 kHz, 7.6 kHz",
+   "band_db": -41.38483944200299,
+   "whole_in2_db": -34.84208851899099,
+   "off_rms": 535.5350295210942
+  },
+  {
+   "part": "changing",
+   "signal": "3 tones, +-100 kHz, 7.6 kHz",
+   "band_db": -32.163550905044644,
+   "whole_in2_db": -29.917589107924158,
+   "off_rms": 535.6463586846426
+  },
+  {
+   "part": "changing",
+   "signal": "3 tones, +-300 kHz, 7.6 kHz",
+   "band_db": -18.277468291093342,
+   "whole_in2_db": -16.891767045080925,
+   "off_rms": 535.9552101931105
+  },
+  {
+   "part": "changing",
+   "signal": "3 tones, +-100 kHz, 31 kHz, +-50 %",
+   "band_db": -27.38559428265865,
+   "whole_in2_db": -26.015986949294053,
+   "off_rms": 552.8902844762366
+  }
+ ]
+}

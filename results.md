@@ -195,6 +195,22 @@ AWC2 has two weights, enough for one tone. AWC3 has 16. Same wires and the same 
 - **Wide noise is not solved.** For 1-5 MHz noise the simulation gives only about −2 dB, since the anti-wave arrives later than the disturbance.
 - A second AWC2 run at 3 MHz, at the end of its series, gave −43.3 dB instead of −53.5 dB; the cause is not known.
 
+### When the mixture changes
+
+Canceller left on while the mixture is swapped (one, two, three, five, two close tones, one): −46.4 to −53.3 dB, the same as with a fresh start (`awc3_changing.py`). The output is silent for a moment at each swap.
+
+Three tones at 1.5, 2.9 and 4.4 MHz that change all the time, 0.5-6 MHz:
+
+| Change | Result |
+|---|---|
+| strength ±50 %, 7.6 thousand times a second | −45.2 dB |
+| frequency ±20 kHz, same rate | −41.4 dB |
+| frequency ±100 kHz, same rate | −32.2 dB |
+| frequency ±300 kHz, same rate | −18.3 dB |
+| frequency ±100 kHz and strength ±50 %, 31 thousand times a second | −27.4 dB |
+
+The faster the change, the more is left. `awc3_external.py` is for a signal from an external generator; it has only been tried in simulation.
+
 ## Limits
 
 - The disturbance and the anti-wave come from the same board and clock. An independent source will be harder.
