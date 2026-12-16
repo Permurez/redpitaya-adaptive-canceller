@@ -192,8 +192,8 @@ AWC2 has two weights, enough for one tone. AWC3 has 16. Same wires and the same 
 - **No Fourier transform in the canceller.** It is time-domain LMS. The FFT is only in the measurement script.
 - **The spacing of the weights matters.** With `tap` 4 the script stopped at five tones: a 117-code line appeared at 18-35 MHz. The filter memory is then too short to separate the tones, and exact cancellation would need weights that add up to 783 (calculated). With `tap` 8 the sum is 2 and the OUT2 to IN1 leakage loop has a gain of about 0.06. All AWC3 values above use `tap` 8, `mu_shift` 2.
 - **The noise repeats every 131 us**, because OUT1 plays a buffer. The filter remembers about 1 us.
-- **Wide noise is not solved.** For 1-5 MHz noise the simulation gives only about −2 dB, since the anti-wave arrives later than the disturbance.
-- A second AWC2 run at 3 MHz, at the end of its series, gave −43.3 dB instead of −53.5 dB; the cause is not known.
+- **Wide noise is not solved**, see the noise widths below.
+- A second AWC2 run at 3 MHz, at the end of its series, gave −43.3 dB instead of −53.5 dB. Its spectra show extra broadband noise around 7 MHz on IN2, with the canceller off as well, so it comes from outside the canceller.
 
 ### When the mixture changes
 
@@ -210,6 +210,28 @@ Three tones at 1.5, 2.9 and 4.4 MHz that change all the time, 0.5-6 MHz:
 | frequency ±100 kHz and strength ±50 %, 31 thousand times a second | −27.4 dB |
 
 The faster the change, the more is left. `awc3_external.py` is for a signal from an external generator; it has only been tried in simulation.
+
+### Distorted waves and wider noise
+
+AWC3, `tap` 8, 0.5-6 MHz. The waves have a 1 MHz fundamental and no harmonics above 5 MHz (`awc3_shapes.py`).
+
+| Signal | Run 1 | Run 2 | Run 3 | Run 4 |
+|---|---|---|---|---|
+| square: 1, 3, 5 MHz | −54.2 dB | −43.1 dB | −43.7 dB | −45.3 dB |
+| sawtooth: 1 to 5 MHz | −51.0 dB | −40.1 dB | −43.3 dB | −44.2 dB |
+| pulses: 1 to 5 MHz, equal | −48.5 dB | −39.6 dB | −38.8 dB | −37.6 dB |
+| noise 0.05 MHz wide | −49.2 dB | −39.4 dB | −37.9 dB | −39.3 dB |
+| noise 0.1 MHz | −44.7 dB | −44.6 dB | | |
+| noise 0.2 MHz | −43.9 dB | −44.0 dB | | |
+| noise 0.5 MHz | −38.1 dB | −37.6 dB | | |
+| noise 1 MHz | −28.7 dB | −29.8 dB | | |
+| noise 2 MHz | −20.0 dB | | | |
+| noise 4 MHz | −6.7 dB, stopped | | | |
+
+![Cancellation against noise width](results/2026-12-16/noise_width.png)
+
+- Wider noise is harder to predict over the loop delay, so it needs larger weights. These raise the gain of the OUT2 to IN1 leakage loop to 0.5 at 1 MHz, 1.0 at 2 MHz and 1.8 at 4 MHz (calculated from the measured weights; above 1 it may oscillate). The 4 MHz run ended with the weights at their limit. 1 MHz is the widest noise with some margin.
+- The weaker runs of the first four signals are probably the same intermittent noise around 7 MHz. No spectra were saved for these runs, so this is an assumption. The level of the disturbance itself was the same within 0.2 codes.
 
 ## Limits
 
